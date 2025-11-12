@@ -1,46 +1,97 @@
-# Astro Starter Kit: Basics
+# BGG Collector
 
-```sh
-npm create astro@latest -- --template basics
+Aplicación web para gestionar y seleccionar juegos de mesa de tu colección personal.
+
+## 🎯 Descripción
+
+BGG Collector ayuda a gestionar tu colección de juegos de mesa y facilita la selección de qué jugar basándose en criterios como número de jugadores, temática, mood, etc.
+
+## 🚀 Tecnologías
+
+- **Framework**: Astro
+- **Base de datos**: Supabase (PostgreSQL)
+- **Autenticación**: Supabase Auth
+- **Tiempo real**: Supabase Realtime
+- **MCP**: Model Context Protocol para gestión de base de datos
+
+## 📋 Features
+
+### Features Core
+- ✅ Autenticación y gestión de usuarios
+- 🔄 Biblioteca de juegos de mesa (en desarrollo)
+- 🔄 Poll de votación en tiempo real (en desarrollo)
+- 🔄 Randomizador de juegos con filtros (en desarrollo)
+
+### Features Futuros
+- 🔮 Integración con BoardGameGeek (BGG)
+- 🔮 Agente de sugerencias personalizadas
+
+## 🛠️ Setup
+
+### Prerrequisitos
+
+- Node.js 18+
+- Cuenta de Supabase
+- Variables de entorno configuradas
+
+### Instalación
+
+1. Clona el repositorio
+```bash
+git clone <repository-url>
+cd bggcollector
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+2. Instala dependencias
+```bash
+npm install
+```
 
-## 🚀 Project Structure
+3. Configura variables de entorno
+Crea un archivo `.env` en la raíz:
+```env
+SUPABASE_URL=your-project-url
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
 
-Inside of your Astro project, you'll see the following folders and files:
+4. Aplica migraciones
+Ve a Supabase Dashboard → SQL Editor y ejecuta las migraciones en `supabase/migrations/`
 
-```text
+5. Inicia el servidor de desarrollo
+```bash
+npm run dev
+```
+
+## 📁 Estructura del Proyecto
+
+```
 /
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+├── src/
+│   ├── entities/        # Entidades del dominio
+│   ├── services/        # Servicios (auth, etc.)
+│   ├── lib/            # Cliente Supabase
+│   ├── pages/          # Páginas de Astro
+│   ├── components/     # Componentes
+│   └── layouts/        # Layouts
+├── supabase/
+│   ├── migrations/     # Migraciones SQL
+│   └── seeders/        # Seeders SQL
+└── plans/              # Documentación de planificación
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## 🔐 Autenticación
 
-## 🧞 Commands
+El proyecto usa Supabase Auth para la autenticación. Los usuarios se almacenan en `auth.users` y sus perfiles en `public.users`.
 
-All commands are run from the root of the project, from a terminal:
+## 📚 Comandos
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+```bash
+npm run dev      # Servidor de desarrollo
+npm run build    # Build de producción
+npm run preview  # Preview del build
+```
 
-## 👀 Want to learn more?
+## 📝 Licencia
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+MIT

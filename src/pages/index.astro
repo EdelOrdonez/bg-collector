@@ -1,11 +1,130 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import Navigation from '../components/Navigation.astro';
+import { getCurrentUser, getCurrentUserProfile } from '../services/auth';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+let user = null;
+let userProfile = null;
+let isAuthenticated = false;
+
+try {
+  user = await getCurrentUser(Astro.cookies);
+  isAuthenticated = !!user;
+  if (isAuthenticated) {
+    userProfile = await getCurrentUserProfile(Astro.cookies);
+  }
+} catch (error) {
+  // User not authenticated
+  isAuthenticated = false;
+}
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Home">
+  <Navigation />
+  
+  <main class="main-content">
+    <div class="container">
+      {isAuthenticated && userProfile ? (
+        <div class="welcome-section">
+          <h1>Welcome back, {userProfile.first_name}!</h1>
+          <p>You're signed in as {userProfile.email}</p>
+          <div class="user-info">
+            <p><strong>Name:</strong> {userProfile.first_name} {userProfile.last_name}</p>
+            {userProfile.country && (
+              <p><strong>Country:</strong> {userProfile.country}</p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div class="welcome-section">
+          <h1>Welcome to BGG Collector</h1>
+          <p>Manage your board game collection and discover new games to play.</p>
+          <div class="cta-buttons">
+            <a href="/signup" class="btn-primary">Get Started</a>
+            <a href="/login" class="btn-secondary">Sign In</a>
+          </div>
+        </div>
+      )}
+    </div>
+  </main>
 </Layout>
+
+<style>
+  .main-content {
+    min-height: calc(100vh - 80px);
+    padding: 3rem 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .welcome-section {
+    text-align: center;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .welcome-section h1 {
+    font-size: 2.5rem;
+    color: #333;
+    margin-bottom: 1rem;
+  }
+
+  .welcome-section p {
+    font-size: 1.2rem;
+    color: #666;
+    margin-bottom: 2rem;
+  }
+
+  .user-info {
+    background: #f5f5f5;
+    padding: 1.5rem;
+    border-radius: 8px;
+    text-align: left;
+    margin-top: 2rem;
+  }
+
+  .user-info p {
+    margin: 0.5rem 0;
+    font-size: 1rem;
+  }
+
+  .cta-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 0.75rem 2rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: #667eea;
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: #5568d3;
+  }
+
+  .btn-secondary {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+  }
+
+  .btn-secondary:hover {
+    background: #f5f5f5;
+  }
+</style>
+

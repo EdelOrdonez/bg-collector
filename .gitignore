@@ -16,6 +16,11 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.env.local
+
+# MCP configuration (may contain sensitive tokens)
+.cursor/mcp.json
+mcp.json
 
 # macOS-specific files
 .DS_Store
