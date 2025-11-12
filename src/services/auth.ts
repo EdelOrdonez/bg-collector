@@ -88,6 +88,14 @@ export async function getSession(cookies: AstroCookies) {
  */
 export async function getCurrentUser(cookies: AstroCookies) {
   const supabase = createServerClient(cookies);
+  
+  // First try to get the session
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session) {
+    throw new Error('Auth session missing!');
+  }
+  
+  // Then get the user
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error) {
     throw new Error(error.message);
@@ -110,6 +118,12 @@ export async function getCurrentUserProfile(cookies: AstroCookies): Promise<User
     .single();
 
   if (error) {
+    // If profile doesn't exist, return null instead of throwing
+    if (error.code === 'PGRST116') {
+      console.warn('User profile not found for user:', user.id);
+      return null;
+    }
+    console.error('Error fetching user profile:', error);
     throw new Error(error.message);
   }
 

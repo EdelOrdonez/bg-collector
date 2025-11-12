@@ -6,42 +6,139 @@ import { getCurrentUser, getCurrentUserProfile } from '../services/auth';
 let user = null;
 let userProfile = null;
 let isAuthenticated = false;
+let errorMessage = null;
 
 try {
   user = await getCurrentUser(Astro.cookies);
   isAuthenticated = !!user;
-  if (isAuthenticated) {
-    userProfile = await getCurrentUserProfile(Astro.cookies);
+  if (isAuthenticated && user) {
+    try {
+      userProfile = await getCurrentUserProfile(Astro.cookies);
+      if (!userProfile) {
+        // Profile doesn't exist - this can happen if the user was created before the trigger
+        // or if the trigger didn't fire. We'll show a message to the user.
+        errorMessage = `Profile not found for user ${user.id}. The profile may need to be created.`;
+      }
+    } catch (profileError) {
+      console.error('Error getting user profile:', profileError);
+      errorMessage = profileError instanceof Error ? profileError.message : 'Error loading profile';
+    }
   }
 } catch (error) {
   // User not authenticated
   isAuthenticated = false;
+  console.error('Auth error:', error);
 }
 ---
 
-<Layout title="Home">
+<Layout title="Home - BGG Collector">
   <Navigation />
   
   <main class="main-content">
     <div class="container">
-      {isAuthenticated && userProfile ? (
-        <div class="welcome-section">
-          <h1>Welcome back, {userProfile.first_name}!</h1>
-          <p>You're signed in as {userProfile.email}</p>
-          <div class="user-info">
-            <p><strong>Name:</strong> {userProfile.first_name} {userProfile.last_name}</p>
-            {userProfile.country && (
-              <p><strong>Country:</strong> {userProfile.country}</p>
-            )}
+      {isAuthenticated ? (
+        <div class="welcome-section authenticated">
+          {userProfile ? (
+            <>
+              <div class="welcome-header">
+                <h1>Welcome to BGG Collector, {userProfile.first_name}!</h1>
+                <p class="subtitle">Ready to manage your board game collection?</p>
+              </div>
+              
+              <div class="user-card">
+                <div class="user-avatar">
+                  <span class="avatar-text">{userProfile.first_name.charAt(0)}{userProfile.last_name.charAt(0)}</span>
+                </div>
+                <div class="user-details">
+                  <h2>{userProfile.first_name} {userProfile.last_name}</h2>
+                  <p class="user-email">{userProfile.email}</p>
+                  {userProfile.country && (
+                    <p class="user-country">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                      </svg>
+                      {userProfile.country}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div class="welcome-header">
+                <h1>Welcome to BGG Collector!</h1>
+                <p class="subtitle">Your profile is being set up...</p>
+              </div>
+              
+              {errorMessage && (
+                <div class="error-banner">
+                  <p>{errorMessage}</p>
+                  <p>Email: {user?.email}</p>
+                </div>
+              )}
+              
+              <div class="user-card">
+                <div class="user-avatar">
+                  <span class="avatar-text">{user?.email?.charAt(0).toUpperCase() || 'U'}</span>
+                </div>
+                <div class="user-details">
+                  <h2>User</h2>
+                  <p class="user-email">{user?.email}</p>
+                  <p class="user-note">Please complete your profile to see your name here.</p>
+                </div>
+              </div>
+            </>
+          )}
+
+          <div class="quick-actions">
+            <h3>Quick Actions</h3>
+            <div class="action-grid">
+              <a href="/games" class="action-card">
+                <div class="action-icon">🎲</div>
+                <h4>My Games</h4>
+                <p>View your collection</p>
+              </a>
+              <a href="/randomizer" class="action-card">
+                <div class="action-icon">🎯</div>
+                <h4>Game Randomizer</h4>
+                <p>Find a game to play</p>
+              </a>
+              <a href="/poll" class="action-card">
+                <div class="action-icon">📊</div>
+                <h4>Voting Poll</h4>
+                <p>Vote on games</p>
+              </a>
+            </div>
           </div>
         </div>
       ) : (
-        <div class="welcome-section">
-          <h1>Welcome to BGG Collector</h1>
-          <p>Manage your board game collection and discover new games to play.</p>
-          <div class="cta-buttons">
-            <a href="/signup" class="btn-primary">Get Started</a>
-            <a href="/login" class="btn-secondary">Sign In</a>
+        <div class="welcome-section guest">
+          <div class="hero-content">
+            <h1>Welcome to BGG Collector</h1>
+            <p class="hero-subtitle">Manage your board game collection and discover new games to play.</p>
+            <div class="cta-buttons">
+              <a href="/signup" class="btn-primary">Get Started</a>
+              <a href="/login" class="btn-secondary">Sign In</a>
+            </div>
+          </div>
+          
+          <div class="features">
+            <div class="feature-card">
+              <div class="feature-icon">📚</div>
+              <h3>Game Library</h3>
+              <p>Keep track of all your board games in one place</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon">🎲</div>
+              <h3>Game Randomizer</h3>
+              <p>Can't decide what to play? Let us help you choose</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon">📊</div>
+              <h3>Voting Poll</h3>
+              <p>Vote with friends on which game to play next</p>
+            </div>
           </div>
         </div>
       )}
@@ -61,35 +158,182 @@ try {
     padding: 0 2rem;
   }
 
-  .welcome-section {
-    text-align: center;
-    max-width: 600px;
+  /* Authenticated User View */
+  .welcome-section.authenticated {
+    max-width: 1000px;
     margin: 0 auto;
   }
 
-  .welcome-section h1 {
+  .welcome-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .welcome-header h1 {
     font-size: 2.5rem;
+    color: #1a1a1a;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .welcome-header .subtitle {
+    font-size: 1.2rem;
+    color: #666;
+    margin: 0;
+  }
+
+  .user-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 16px;
+    padding: 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    color: white;
+    margin-bottom: 3rem;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+  }
+
+  .user-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .user-details {
+    flex: 1;
+  }
+
+  .user-details h2 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+
+  .user-email {
+    margin: 0 0 0.5rem 0;
+    opacity: 0.9;
+    font-size: 1rem;
+  }
+
+  .user-country {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0.9;
+    font-size: 0.95rem;
+  }
+
+  .user-country .icon {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2;
+  }
+
+  .error-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 2rem;
+    color: #dc2626;
+  }
+
+  .error-banner p {
+    margin: 0.5rem 0;
+    font-size: 0.95rem;
+  }
+
+  .user-note {
+    margin: 0.5rem 0 0 0 !important;
+    opacity: 0.8;
+    font-size: 0.9rem;
+    font-style: italic;
+  }
+
+  .quick-actions {
+    margin-top: 3rem;
+  }
+
+  .quick-actions h3 {
+    font-size: 1.5rem;
     color: #333;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .action-card {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.3s;
+    display: block;
+  }
+
+  .action-card:hover {
+    border-color: #667eea;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+  }
+
+  .action-icon {
+    font-size: 3rem;
     margin-bottom: 1rem;
   }
 
-  .welcome-section p {
-    font-size: 1.2rem;
+  .action-card h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+    color: #1a1a1a;
+  }
+
+  .action-card p {
+    margin: 0;
     color: #666;
-    margin-bottom: 2rem;
+    font-size: 0.95rem;
   }
 
-  .user-info {
-    background: #f5f5f5;
-    padding: 1.5rem;
-    border-radius: 8px;
-    text-align: left;
-    margin-top: 2rem;
+  /* Guest View */
+  .welcome-section.guest {
+    max-width: 1000px;
+    margin: 0 auto;
   }
 
-  .user-info p {
-    margin: 0.5rem 0;
-    font-size: 1rem;
+  .hero-content {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .hero-content h1 {
+    font-size: 3rem;
+    color: #1a1a1a;
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  .hero-subtitle {
+    font-size: 1.3rem;
+    color: #666;
+    margin-bottom: 2.5rem;
   }
 
   .cta-buttons {
@@ -101,20 +345,23 @@ try {
 
   .btn-primary,
   .btn-secondary {
-    padding: 0.75rem 2rem;
-    border-radius: 6px;
+    padding: 0.875rem 2.5rem;
+    border-radius: 8px;
     text-decoration: none;
     font-weight: 600;
     transition: all 0.2s;
+    font-size: 1rem;
   }
 
   .btn-primary {
-    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
   }
 
   .btn-primary:hover {
-    background: #5568d3;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
   }
 
   .btn-secondary {
@@ -125,6 +372,69 @@ try {
 
   .btn-secondary:hover {
     background: #f5f5f5;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+    margin-top: 4rem;
+  }
+
+  .feature-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .feature-card:hover {
+    border-color: #667eea;
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.1);
+    transform: translateY(-4px);
+  }
+
+  .feature-icon {
+    font-size: 3.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .feature-card h3 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.5rem;
+    color: #1a1a1a;
+  }
+
+  .feature-card p {
+    margin: 0;
+    color: #666;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 768px) {
+    .hero-content h1 {
+      font-size: 2rem;
+    }
+
+    .welcome-header h1 {
+      font-size: 2rem;
+    }
+
+    .user-card {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .cta-buttons {
+      flex-direction: column;
+    }
+
+    .action-grid,
+    .features {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
 

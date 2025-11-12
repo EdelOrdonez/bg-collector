@@ -50,10 +50,17 @@ npm install
 3. Configura variables de entorno
 Crea un archivo `.env` en la raíz:
 ```env
+# Variables públicas (disponibles en cliente y servidor)
+PUBLIC_SUPABASE_URL=your-project-url
+PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+# Variables privadas (solo servidor)
 SUPABASE_URL=your-project-url
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ```
+
+**Nota:** Las variables con prefijo `PUBLIC_` son necesarias para que el cliente pueda conectarse a Supabase. Las variables sin prefijo se usan en el servidor.
 
 4. Aplica migraciones
 Ve a Supabase Dashboard → SQL Editor y ejecuta las migraciones en `supabase/migrations/`
